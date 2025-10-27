@@ -1,0 +1,44 @@
+services:
+  web:
+    build: .
+    container_name: WCB_web
+    depends_on:
+      - db
+    command: >
+      sh -c "
+        echo '⏳ Waiting for Postgres...' &&
+        while ! nc -z db 5432; do sleep 1; done &&
+        echo '✅ Postgres is up, starting Django...' &&
+        python manage.py migrate &&
+        python manage.py runserver 0.0.0.0:8000
+      "
+    volumes:
+      - ./app:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DJANGO_SUPERUSER_USERNAME=WCBadmin
+      - DJANGO_SUPERUSER_PASSWORD=admin1234
+      - DJANGO_SUPERUSER_EMAIL=it.support@westminster.ac.th
+      - DB_NAME=Westminsterdb
+      - DB_USER=WCBadmin
+      - DB_PASSWORD=admin1234
+      - DB_HOST=db
+      - DB_PORT=5432
+
+  db:
+    image: postgres:16
+    container_name: "Westminster_Postgres"
+    restart: always
+    environment:
+      POSTGRES_DB: Westminsterdb
+      POSTGRES_USER: WCBadmin
+      POSTGRES_PASSWORD: admin1234
+      TZ: "Asia/Bangkok"
+    ports:
+      - "5432:5432"
+    volumes:
+      - Westminster_data:/var/lib/postgresql/data
+
+volumes:
+  Westminster_data:
